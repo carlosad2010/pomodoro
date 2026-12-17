@@ -32,6 +32,12 @@
 - **Notificaciones del sistema y vibración no verificables aquí.** Dependen de permisos
   y APIs que jsdom/headless no simulan fielmente; quedan probadas solo por código y
   con el banner como fallback verificado.
+- **El primer despliegue en GitHub Pages no funcionó.** Pages estaba configurado como
+  "Deploy from a branch → main / root", así que servía el `index.html` de desarrollo
+  (`/src/main.tsx`) y el workflow fallaba en `actions/configure-pages` por no estar el
+  sitio configurado para GitHub Actions. Se corrigió con base dinámica (`/pomodoro/`),
+  `.nojekyll`, script `build:pages` y validación del build sirviéndolo bajo `/pomodoro/`;
+  el cambio de origen en Settings es manual.
 
 ## Qué haría distinto
 

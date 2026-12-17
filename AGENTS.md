@@ -13,6 +13,7 @@
 ```bash
 npm run dev        # servidor de desarrollo
 npm run build      # typecheck + build de producción
+npm run build:pages # build con base /pomodoro/ para GitHub Pages
 npm run preview    # sirve el build
 npm run test       # tests una vez
 npm run test:watch # tests en watch
