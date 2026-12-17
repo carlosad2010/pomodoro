@@ -5,9 +5,9 @@ proyecto del taller [taller-pomodoro-agentico.md](./taller-pomodoro-agentico.md)
 con React + TypeScript + Vite.
 
 - **Estilo:** Propuesta A — "Minimal Focus".
-- **Estado:** alcance completo (RF-01 a RF-12, RNF-01 a RNF-09).
-- **URL pública:** https://carlosad2010.github.io/pomodoro/ (requiere que Pages use
-  "GitHub Actions" como origen; ver [Despliegue](#despliegue)).
+- **Estado:** alcance completo (RF-01 a RF-12, RNF-01 a RNF-09) + PWA instalable y offline.
+- **URL pública (PWA instalable):** https://carlosad2010.github.io/pomodoro/ — publicada
+  con GitHub Actions; ver [Despliegue](#despliegue).
 
 ## Funcionalidades
 
@@ -187,6 +187,9 @@ LCP ~0.8 s, CLS ~0. Bundle: ~54 kB gzip de JS y ~2.3 kB gzip de CSS.
 - Capturas revisadas en escritorio 1280×900 y móvil.
 - Comportamiento tras recarga, expiración con la app cerrada, atajos y foco en diálogos:
   cubierto por tests de integración.
+- PWA validada en local con Chrome/CDP (registro del SW, offline real, aviso de
+  actualización) y en producción tras el deploy: `manifest.webmanifest`, `sw.js` e iconos
+  responden 200 en `https://carlosad2010.github.io/pomodoro/`.
 
 ## Despliegue
 
@@ -235,8 +238,8 @@ publica desde una rama estática (por ejemplo `gh-pages`). Si el repo se renombr
 un dominio propio, definir `VITE_BASE="/"` (o `"/nuevo-repo/"`) al compilar; en Actions
 basta con cambiar el `env` del step de build.
 
-> La página actual en Pages sirve el código fuente porque el origen es la rama `main` en
-> la raíz. Cambiar el origen a "GitHub Actions" es un ajuste de una sola vez en Settings.
+> Este repo ya está publicado con origen "GitHub Actions": cada push a `main` compila y
+> despliega la PWA (manifest, service worker e iconos incluidos).
 
 CI: `.github/workflows/ci.yml` ejecuta lint, formato, tests y build en cada push/PR.
 
