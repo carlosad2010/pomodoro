@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "build:pages": "tsc --noEmit && vite build --base=/pomodoro/",
     "preview": "vite preview",
+    "preview:pages": "vite preview --base=/pomodoro/",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Dialog } from '../../components/Dialog';
 import type { NotificationPermissionState } from '../feedback/notifications';
+import { isIos } from '../pwa/install';
 import type { ThemePreference, TimerSettings } from '../timer/types';
 import { LIMITS } from './defaults';
 
@@ -86,9 +87,12 @@ export interface SettingsDialogProps {
   open: boolean;
   settings: TimerSettings;
   permission: NotificationPermissionState;
+  installable: boolean;
+  installed: boolean;
   onUpdate: (patch: Partial<TimerSettings>) => void;
   onReset: () => void;
   onRequestNotifications: () => void;
+  onInstall: () => void;
   onClose: () => void;
 }
 
@@ -96,9 +100,12 @@ export function SettingsDialog({
   open,
   settings,
   permission,
+  installable,
+  installed,
   onUpdate,
   onReset,
   onRequestNotifications,
+  onInstall,
   onClose,
 }: SettingsDialogProps) {
   const volumePercent = Math.round(settings.volume * 100);
@@ -227,6 +234,35 @@ export function SettingsDialog({
           />
           <span>Activar atajos de teclado</span>
         </label>
+      </section>
+
+      <section className="settings-section" aria-labelledby="settings-app">
+        <h3 className="settings-section__title" id="settings-app">
+          Aplicación
+        </h3>
+        {installed ? (
+          <p className="field__hint">Ya estás usando Pomodoro como aplicación instalada.</p>
+        ) : installable ? (
+          <>
+            <button type="button" className="btn btn--sm" onClick={onInstall}>
+              Instalar en este dispositivo
+            </button>
+            <p className="field__hint">
+              Se abrirá como una app independiente, con su propio icono y sin barra del navegador.
+            </p>
+          </>
+        ) : isIos() ? (
+          <p className="field__hint">
+            Para instalarla en iPhone o iPad: pulsa Compartir en Safari y elige «Añadir a pantalla
+            de inicio».
+          </p>
+        ) : (
+          <p className="field__hint">
+            Para instalarla, usa el menú del navegador («Instalar app» o «Añadir a pantalla de
+            inicio»). En Chrome y Edge también aparece un icono de instalar en la barra de
+            direcciones.
+          </p>
+        )}
       </section>
 
       <div className="settings-actions">

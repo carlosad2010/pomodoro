@@ -106,9 +106,41 @@ Devuelve: hallazgos priorizados, parches y qué NO cambiar.
 | `npm run format` reformateó `taller-pomodoro-agentico.md`.                                                                                                                                                                               | Se añadió a `.prettierignore` para no volver a tocarlo. El contenido quedó intacto; solo cambió el formato Markdown.                                                                                                                                                                                                                                            |
 | En GitHub Pages la app quedaba en blanco: Pages servía el `index.html` fuente de la raíz (origen "Deploy from a branch") y el workflow fallaba en `actions/configure-pages` ("Pages site not configured to build using GitHub Actions"). | `resolveBase()` en `vite.config.ts` deduce `/pomodoro/` de `GITHUB_REPOSITORY` (o `VITE_BASE`); se añadió `build:pages`, `public/.nojekyll`, favicon con ruta absoluta y se simplificó `deploy.yml`; validado sirviendo `dist` bajo `/pomodoro/` con CDP (200 en todos los recursos, 0 errores). Requiere cambiar Settings → Pages → Source a "GitHub Actions". |
 
+## Prompt de la fase PWA (móvil/escritorio instalable)
+
+```text
+Implementa la PWA de Pomodoro sin dependencias nuevas de runtime:
+- manifest.webmanifest con iconos 192/512/maskable y apple-touch-icon (generados del icono SVG),
+  start_url/scope relativos para que funcione en raíz y en /pomodoro/.
+- Service worker generado en el build por un plugin de Vite: precache del shell con hash
+  de contenido, cache-first para assets con hash y network-first con fallback offline para
+  navegaciones. No debe registrarse en desarrollo.
+- Hook useInstallPrompt con beforeinstallprompt/appinstalled y botón "Instalar app";
+  instrucciones para iOS en Ajustes cuando no hay prompt nativo.
+- Hook useServiceWorkerUpdate: banner "Hay una versión nueva" con Recargar, sin recargar
+  automáticamente; la primera instalación no debe mostrar el aviso.
+- Accesibilidad: botones nativos, anuncios en la región role=status, sin cambios de foco.
+- Tests Vitest de los hooks y validación real con Chrome/CDP: registro del SW, manifest 200,
+  recarga con red cortada y aviso tras un deploy simulado.
+```
+
+Hallazgos de esta fase:
+
+| Hallazgo                                                                                               | Corrección                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chrome headless en Windows no permite ventanas de 192/512 px para generar iconos con captura normal.   | Se usó emulación de dispositivo por CDP (`Emulation.setDeviceMetricsOverride`) y captura con `clip` al tamaño exacto; los PNG se verificaron leyendo su cabecera IHDR. |
+| El service worker con `base: './'` resolvía `OFFLINE_URL` de forma relativa al propio `sw.js`.         | Se genera `precache`/`OFFLINE_URL` con `config.base` ya aplicada y se validó tanto en `/pomodoro/` como en raíz.                                                       |
+| Tras un deploy, la página antigua seguía en memoria y no había forma de saber que había versión nueva. | `useServiceWorkerUpdate` escucha `controllerchange`: muestra banner no intrusivo con **Recargar** (no recarga sola para no cortar una sesión).                         |
+
+| Lighthouse dio `NO_FCP` sobre `npm run preview` en `/pomodoro/`: `vite preview` sin `--base` servía `index.html` para todo (incluido `sw.js` y los assets). | Se añadió `npm run preview:pages` (`vite preview --base=/pomodoro/`) y se documentó; con él los recursos devuelven su contenido y tipo correctos y Lighthouse da 100/100/100/100. |
+
 ## Verificación final
 
 - `npm run lint` → sin errores ni warnings.
-- `npm run test` → 75 tests en verde (6 archivos).
-- `npm run build` → typecheck + build correctos (~53 kB gzip JS).
+- `npm run format:check` → correcto.
+- `npm run test` → 83 tests en verde (7 archivos).
+- `npm run build` / `npm run build:pages` → typecheck + build correctos (~54 kB gzip JS).
 - Lighthouse mobile (local): Performance 96, Accessibility 100, Best Practices 100, SEO 100.
+- PWA validada con CDP en `/pomodoro/` y en raíz: SW registrado (10 recursos en caché),
+  manifest e iconos 200, `beforeinstallprompt` disponible, recarga offline funcional y
+  banner de actualización tras deploy simulado, 0 errores de consola/red.

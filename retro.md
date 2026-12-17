@@ -66,5 +66,6 @@
   incluido) y pegar la URL en el README.
 - Prueba manual con NVDA/VoiceOver y en un móvil real (Android e iOS).
 - Añadir `vitest-axe` y un e2e con Playwright si el taller continúa.
-- Opcionales: PWA/offline, sincronización entre pestañas con el evento `storage`,
-  exportación del historial.
+- La PWA (instalación, offline, aviso de nueva versión) ya está implementada; quedan como
+  opcionales la sincronización entre pestañas con el evento `storage`, la exportación del
+  historial y, si se quiere publicar en tiendas, envolver el build con Capacitor.

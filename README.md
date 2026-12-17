@@ -27,6 +27,8 @@ con React + TypeScript + Vite.
   seguros frente a escritura y controles enfocados.
 - Accesibilidad WCAG 2.1 AA: foco visible, teclado completo, regiones `aria-live`,
   diálogos con foco atrapado, `prefers-reduced-motion` y contraste verificado en ambos temas.
+- **PWA instalable:** se instala desde el navegador (escritorio y móvil) con icono propio y
+  sin barra del navegador, funciona sin conexión y avisa cuando hay una versión nueva.
 
 ## Stack
 
@@ -38,9 +40,11 @@ con React + TypeScript + Vite.
 | Estilos | CSS puro + custom properties     | Sin dependencias, tokens por tema.                         |
 | Tests   | Vitest + Testing Library (jsdom) | Cubre lógica pura e integración de la UI.                  |
 | Calidad | ESLint (flat) + Prettier         | RNF-05.                                                    |
+| PWA     | Service worker propio + manifest | Sin dependencias: un plugin de Vite genera `dist/sw.js`.   |
 
 **Dependencias de runtime:** solo `react` y `react-dom`. Todo lo demás es tooling de
-desarrollo. No se añadieron librerías de estado, UI, fechas, iconos ni audio.
+desarrollo. No se añadieron librerías de estado, UI, fechas, iconos, audio ni de PWA
+(`vite-plugin-pwa`/Workbox no son necesarios).
 
 ## Cómo correr
 
@@ -51,17 +55,18 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-| Script                 | Qué hace                                             |
-| ---------------------- | ---------------------------------------------------- |
-| `npm run dev`          | Servidor de desarrollo.                              |
-| `npm run build`        | Typecheck (`tsc --noEmit`) + build en `dist/`.       |
-| `npm run build:pages`  | Build con `base=/pomodoro/` listo para GitHub Pages. |
-| `npm run preview`      | Sirve el build de producción.                        |
-| `npm run test`         | Tests (75 tests en 6 archivos).                      |
-| `npm run test:watch`   | Tests en modo watch.                                 |
-| `npm run lint`         | ESLint.                                              |
-| `npm run format`       | Prettier.                                            |
-| `npm run format:check` | Comprueba formato.                                   |
+| Script                  | Qué hace                                                 |
+| ----------------------- | -------------------------------------------------------- |
+| `npm run dev`           | Servidor de desarrollo.                                  |
+| `npm run build`         | Typecheck (`tsc --noEmit`) + build en `dist/`.           |
+| `npm run build:pages`   | Build con `base=/pomodoro/` listo para GitHub Pages.     |
+| `npm run preview`       | Sirve el build de producción.                            |
+| `npm run preview:pages` | Sirve el build de Pages en `/pomodoro/` (base correcta). |
+| `npm run test`          | Tests (83 tests en 7 archivos).                          |
+| `npm run test:watch`    | Tests en modo watch.                                     |
+| `npm run lint`          | ESLint.                                                  |
+| `npm run format`        | Prettier.                                                |
+| `npm run format:check`  | Comprueba formato.                                       |
 
 ## Estructura
 
@@ -76,9 +81,12 @@ src/
 │  ├─ settings/                defaults.ts, persistence.ts, useSettings, SettingsDialog
 │  ├─ history/                 history.ts, useHistory, HistoryList
 │  ├─ feedback/                audio.ts (Web Audio), notifications.ts
+│  ├─ pwa/                     install.ts, useInstallPrompt, useServiceWorkerUpdate
 │  └─ shortcuts/               useShortcuts, ShortcutsDialog
 ├─ styles/                     tokens.css (temas), base.css
 └─ test/setup.ts
+pwa/sw-template.ts             genera dist/sw.js en el build (precache versionado)
+public/                        manifest.webmanifest, icons/, favicon.svg, .nojekyll, robots.txt
 ```
 
 Documentación del proyecto: [requirements.md](./requirements.md),
@@ -107,6 +115,50 @@ y [AGENTS.md](./AGENTS.md).
    definida; en GitHub Actions se deduce de `GITHUB_REPOSITORY` (`/pomodoro/` para un
    project site, `/` para `<usuario>.github.io`); en local, `./`. Así los assets
    funcionan aunque se entre sin barra final o en una subruta.
+10. **PWA sin dependencias.** Un plugin de Vite (`serviceWorkerPlugin`) escribe `dist/sw.js`
+    al terminar el build con la lista de recursos publicados y un hash de su contenido;
+    cada deploy renueva la caché. El service worker precarga el shell, sirve los assets con
+    hash desde caché (cache-first) y las navegaciones van a red primero con fallback offline.
+    El manifest usa rutas relativas (`./`) para funcionar igual en raíz que en `/pomodoro/`.
+11. **Actualización avisada, no forzada.** Cuando un deploy nuevo toma el control, la app
+    muestra un banner "Hay una versión nueva" con botón **Recargar**; no recarga sola para
+    no interrumpir una sesión en marcha. La primera instalación no muestra el aviso.
+
+## PWA: instalar como app y usar sin conexión
+
+La app cumple los criterios de instalabilidad (manifest con iconos 192/512 y maskable,
+service worker con manejador de `fetch`, servida por HTTPS o `localhost`).
+
+- **Android (Chrome/Edge):** aparece el botón **Instalar app** en la barra de acciones o en
+  Ajustes → Aplicación; también desde el menú del navegador.
+- **Escritorio (Chrome/Edge):** icono de instalar en la barra de direcciones o menú
+  "Instalar Pomodoro". Queda como ventana propia con icono en el sistema.
+- **iPhone/iPad (Safari):** Compartir → **Añadir a pantalla de inicio** (Ajustes muestra
+  estas instrucciones cuando no hay prompt nativo).
+
+Una vez instalada:
+
+- Se abre en modo `standalone` (sin barra de direcciones) y arranca sin conexión: el shell
+  y los assets están precargados en caché.
+- **Offline:** las sesiones en curso siguen funcionando; si la app se cerró con el móvil
+  bloqueado, al volver recalcula el tiempo con `endsAt` y registra la sesión una sola vez.
+- **Actualizaciones:** al publicar una versión nueva, la siguiente visita la descarga en
+  segundo plano y muestra el aviso "Hay una versión nueva" con **Recargar**.
+
+Validación realizada con Chrome/CDP sirviendo el build en `/pomodoro/` (como GitHub Pages)
+y en la raíz (como Vercel/Cloudflare), en ambos casos:
+
+| Comprobación                           | Resultado                                                      |
+| -------------------------------------- | -------------------------------------------------------------- |
+| Registro del service worker            | `scope` correcto, `controller` activo, 10 recursos precargados |
+| Manifest e iconos                      | HTTP 200, `display: standalone`, 3 iconos                      |
+| Prompt de instalación                  | `beforeinstallprompt` disparado (app instalable)               |
+| Recarga con red cortada (offline real) | La app renderiza `25:00` y el botón Iniciar funciona           |
+| Deploy simulado                        | Aparece el banner de versión nueva con **Recargar**            |
+| Errores de consola / red               | 0                                                              |
+
+Tests automáticos de la feature: `src/features/pwa/pwa.test.tsx` (8 tests: `isStandalone`,
+prompt aceptado/cancelado, `appinstalled`, sin service worker).
 
 ## Accesibilidad
 
@@ -116,17 +168,17 @@ contraste verificado por cálculo en ambos temas y `prefers-reduced-motion` resp
 
 ## Rendimiento y Lighthouse
 
-Medición local sobre `npm run preview` (Lighthouse 13, preset mobile por defecto,
-Chrome headless, Windows):
+Medición local sobre `npm run preview:pages` (`http://localhost:4173/pomodoro/`,
+Lighthouse 13, preset mobile por defecto, Chrome headless, Windows):
 
 | Categoría      | Resultado | Umbral |
 | -------------- | --------- | ------ |
-| Performance    | 96–99     | ≥ 90   |
+| Performance    | 100       | ≥ 90   |
 | Accessibility  | 100       | ≥ 95   |
 | Best Practices | 100       | ≥ 95   |
 | SEO            | 100       | ≥ 90   |
 
-LCP ~1.0 s, CLS 0. Bundle: ~53 kB gzip de JS y ~2.3 kB gzip de CSS.
+LCP ~0.8 s, CLS ~0. Bundle: ~54 kB gzip de JS y ~2.3 kB gzip de CSS.
 
 ## Pruebas manuales realizadas
 
@@ -169,9 +221,14 @@ modo legacy, el deployment de Actions no puede crear el sitio.
 **Build manual para Pages** (sin Actions o para probar en local):
 
 ```bash
-npm run build:pages   # genera dist/ con base /pomodoro/
-npm run preview       # servirá en http://localhost:4173/pomodoro/
+npm run build:pages     # genera dist/ con base /pomodoro/
+npm run preview:pages   # servirá en http://localhost:4173/pomodoro/
 ```
+
+> `npm run preview` a secas usa la base `./` del config y no sirve bien un build hecho
+> para `/pomodoro/` (devuelve `index.html` para cualquier ruta, incluido `sw.js`). Para
+> probar el build de Pages en local hay que usar `preview:pages` o
+> `vite preview --base=/pomodoro/`.
 
 `dist/` incluye `.nojekyll` para que GitHub Pages no procese el build con Jekyll si se
 publica desde una rama estática (por ejemplo `gh-pages`). Si el repo se renombra o se usa
@@ -185,8 +242,13 @@ CI: `.github/workflows/ci.yml` ejecuta lint, formato, tests y build en cada push
 
 ## Limitaciones conocidas
 
-- Sin PWA/offline ni notificaciones push.
-- Sin sincronización entre pestañas: dos pestañas abiertas mantienen timers independientes.
+- Sin notificaciones push ni sincronización entre pestañas: dos pestañas abiertas mantienen
+  timers independientes (el service worker no multiplexa estado).
+- En la PWA, con el móvil bloqueado o la app cerrada el sistema congela la web: no suena
+  nada a mitad de sesión. Al volver, la app recalcula y avisa (aviso in-app; notificación
+  del sistema si se concedió permiso y la pestaña estaba oculta).
+- La PWA no se publica en App Store / Play Store; para eso habría que envolver el mismo
+  build con Capacitor (no incluido).
 - Las notificaciones del sistema dependen del navegador; en iOS Safari solo funcionan en
   apps instaladas. El banner in-app siempre está disponible.
 - La vibración no está disponible en iOS Safari.

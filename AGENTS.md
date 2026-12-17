@@ -15,6 +15,7 @@ npm run dev        # servidor de desarrollo
 npm run build      # typecheck + build de producción
 npm run build:pages # build con base /pomodoro/ para GitHub Pages
 npm run preview    # sirve el build
+npm run preview:pages # sirve el build de Pages en /pomodoro/
 npm run test       # tests una vez
 npm run test:watch # tests en watch
 npm run lint       # ESLint
@@ -51,6 +52,7 @@ src/
 ├─ features/settings/   ajustes y persistencia
 ├─ features/history/    historial de sesiones
 ├─ features/feedback/   audio y notificaciones
+├─ features/pwa/        instalación (prompt) y actualización del service worker
 ├─ features/shortcuts/  atajos de teclado y ayuda
 ├─ components/          UI reutilizable (Dialog)
 ├─ hooks/               hooks transversales (tema)

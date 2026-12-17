@@ -10,6 +10,8 @@ import type { NotificationPermissionState } from './features/feedback/notificati
 import { createSessionId } from './features/history/history';
 import { HistoryList } from './features/history/HistoryList';
 import { useHistory } from './features/history/useHistory';
+import { useInstallPrompt } from './features/pwa/useInstallPrompt';
+import { useServiceWorkerUpdate } from './features/pwa/useServiceWorkerUpdate';
 import { SettingsDialog } from './features/settings/SettingsDialog';
 import { useSettings } from './features/settings/useSettings';
 import { ShortcutsDialog } from './features/shortcuts/ShortcutsDialog';
@@ -36,6 +38,8 @@ export default function App() {
   const { sessions, addSession, clearHistory } = useHistory();
   const timer = useTimer(settings);
   const { state } = timer;
+  const installPrompt = useInstallPrompt();
+  const swUpdate = useServiceWorkerUpdate();
   useTheme(settings.theme);
 
   const [announcement, setAnnouncement] = useState('');
@@ -132,6 +136,12 @@ export default function App() {
     else if (result === 'unsupported') announce('Este navegador no admite notificaciones.');
   }
 
+  async function handleInstall(): Promise<void> {
+    const outcome = await installPrompt.install();
+    if (outcome === 'accepted') announce('Aplicación instalada.');
+    else if (outcome === 'dismissed') announce('Instalación cancelada.');
+  }
+
   useShortcuts({
     enabled: settings.shortcutsEnabled && !anyDialogOpen,
     onToggle: handleToggle,
@@ -144,6 +154,15 @@ export default function App() {
   return (
     <main className="app">
       <p className="app__brand">Pomodoro</p>
+
+      {swUpdate.updateReady && (
+        <div className="banner banner--update" role="status" data-testid="update-banner">
+          <p className="banner__text">Hay una versión nueva de la aplicación.</p>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={swUpdate.applyUpdate}>
+            Recargar
+          </button>
+        </div>
+      )}
 
       {banner !== null && (
         <div className="banner" role="status" data-testid="banner">
@@ -187,6 +206,17 @@ export default function App() {
         <button type="button" className="btn btn--ghost" onClick={() => setShortcutsOpen(true)}>
           Atajos
         </button>
+        {installPrompt.canInstall && (
+          <button
+            type="button"
+            className="btn btn--ghost"
+            onClick={() => {
+              void handleInstall();
+            }}
+          >
+            Instalar app
+          </button>
+        )}
       </nav>
 
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
@@ -197,6 +227,8 @@ export default function App() {
         open={settingsOpen}
         settings={settings}
         permission={permission}
+        installable={installPrompt.canInstall}
+        installed={installPrompt.installed}
         onUpdate={updateSettings}
         onReset={() => {
           resetSettings();
@@ -204,6 +236,9 @@ export default function App() {
         }}
         onRequestNotifications={() => {
           void handleRequestNotifications();
+        }}
+        onInstall={() => {
+          void handleInstall();
         }}
         onClose={() => setSettingsOpen(false)}
       />
