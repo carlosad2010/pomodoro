@@ -30,6 +30,16 @@ con React + TypeScript + Vite.
 - **PWA instalable:** se instala desde el navegador (escritorio y móvil) con icono propio y
   sin barra del navegador, funciona sin conexión y avisa cuando hay una versión nueva.
 
+## Capturas
+
+| Escritorio · tema claro                                                                                  | Escritorio · tema oscuro                                                                                 |
+| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| <img src="docs/screenshots/desktop-light.png" alt="Pomodoro en escritorio con tema claro" width="460" /> | <img src="docs/screenshots/desktop-dark.png" alt="Pomodoro en escritorio con tema oscuro" width="460" /> |
+
+| Móvil · tema claro                                                                                 | Móvil · tema oscuro                                                                                |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| <img src="docs/screenshots/mobile-light.png" alt="Pomodoro en móvil con tema claro" width="240" /> | <img src="docs/screenshots/mobile-dark.png" alt="Pomodoro en móvil con tema oscuro" width="240" /> |
+
 ## Stack
 
 | Pieza   | Elección                         | Motivo                                                     |
@@ -87,6 +97,7 @@ src/
 └─ test/setup.ts
 pwa/sw-template.ts             genera dist/sw.js en el build (precache versionado)
 public/                        manifest.webmanifest, icons/, favicon.svg, .nojekyll, robots.txt
+docs/                          prompts.md y screenshots/ (capturas del README)
 ```
 
 Documentación del proyecto: [requirements.md](./requirements.md),
